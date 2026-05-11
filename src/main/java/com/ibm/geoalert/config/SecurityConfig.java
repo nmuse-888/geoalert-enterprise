@@ -1,11 +1,21 @@
 package com.ibm.geoalert.config;
 
+import com.ibm.geoalert.security.JwtAuthenticationFilter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -15,16 +25,19 @@ import java.util.List;
 
 /**
  * Security Configuration for GeoAlert Enterprise
- * 
- * Current: Basic security with CORS
- * Production: Add JWT/OAuth2, API keys, rate limiting
- * 
+ *
+ * Complete JWT authentication with Spring Security
+ *
  * @author GeoAlert Team
- * @version 1.0
+ * @version 2.0
  */
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final UserDetailsService userDetailsService;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -43,7 +56,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public endpoints
                 .requestMatchers(
+                    "/",
+                    "/index.html",
+                    "/*.html",
+                    "/*.css",
+                    "/*.js",
                     "/api/v1/health",
+                    "/api/v1/auth/**",
                     "/actuator/health",
                     "/actuator/info",
                     "/swagger-ui/**",
@@ -52,11 +71,14 @@ public class SecurityConfig {
                 ).permitAll()
                 
                 // All other API endpoints require authentication
-                // TODO: In production, add JWT/OAuth2 authentication
-                .requestMatchers("/api/v1/**").permitAll() // Change to .authenticated() in production
+                .requestMatchers("/api/v1/**").authenticated()
                 
                 .anyRequest().authenticated()
-            );
+            )
+            
+            // Add JWT authentication filter
+            .authenticationProvider(authenticationProvider())
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -98,6 +120,24 @@ public class SecurityConfig {
         source.registerCorsConfiguration("/**", configuration);
         
         return source;
+    }
+    
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+    
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(userDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
+    }
+    
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
     }
 }
 

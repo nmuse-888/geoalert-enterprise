@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoAlert Enterprise - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 15px 30px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button:hover {
+            background: #e0e0e0;
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-left: 10px;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .info-box h3 {
+            color: #1976D2;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .template-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .template-card {
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .template-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .template-card.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .template-card h4 {
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .template-card p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .api-docs {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .api-docs h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .api-docs code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .api-docs pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌍 GeoAlert Enterprise</h1>
+            <p>Location-Based Alert System with Jira Integration</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+            <button class="tab-button" onclick="switchTab('jira')">🎫 Jira Tickets</button>
+            <button class="tab-button" onclick="switchTab('api')">📡 API Docs</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <h2>Welcome to GeoAlert Enterprise</h2>
+            <div class="info-box">
+                <h3>System Status</h3>
+                <p>✅ All systems operational</p>
+                <p>🔗 Jira Integration: <span id="jiraStatus">Checking...</span></p>
+                <p>📍 Active Geofences: <span id="geofenceCount">Loading...</span></p>
+            </div>
+
+            <div class="api-docs">
+                <h3>Quick Links</h3>
+                <p>📖 <a href="/swagger-ui.html" target="_blank">Swagger API Documentation</a></p>
+                <p>📊 <a href="/actuator/health" target="_blank">Health Check</a></p>
+                <p>📈 <a href="/actuator/metrics" target="_blank">Metrics</a></p>
+            </div>
+        </div>
+
+        <!-- Jira Tab -->
+        <div id="jira" class="tab-content">
+            <h2>Create Jira Ticket from Alert</h2>
+            
+            <div class="alert" id="jiraAlert"></div>
+            <div class="loading" id="jiraLoading">
+                <div class="spinner"></div>
+                <p>Creating Jira ticket...</p>
+            </div>
+
+            <div class="info-box">
+                <h3>📋 Jira Ticket Templates</h3>
+                <p>Select a pre-configured template or create a custom ticket</p>
+            </div>
+
+            <div class="template-selector">
+                <div class="template-card" onclick="selectTemplate('security')">
+                    <h4>🔒 Security Incident</h4>
+                    <p>High priority security alert</p>
+                </div>
+                <div class="template-card" onclick="selectTemplate('operations')">
+                    <h4>⚙️ Operations Task</h4>
+                    <p>Standard operational task</p>
+                </div>
+                <div class="template-card" onclick="selectTemplate('compliance')">
+                    <h4>📊 Compliance Tracking</h4>
+                    <p>Compliance and audit tracking</p>
+                </div>
+                <div class="template-card selected" onclick="selectTemplate('custom')">
+                    <h4>✏️ Custom Ticket</h4>
+                    <p>Create custom ticket</p>
+                </div>
+            </div>
+
+            <form id="jiraForm" onsubmit="submitJiraTicket(event)">
+                <div class="form-group">
+                    <label for="alertId">Alert ID *</label>
+                    <input type="text" id="alertId" required placeholder="e.g., ALERT-12345">
+                </div>
+
+                <div class="form-group">
+                    <label for="userId">User ID *</label>
+                    <input type="text" id="userId" required placeholder="e.g., user@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="geofenceName">Geofence Name *</label>
+                    <input type="text" id="geofenceName" required placeholder="e.g., Distribution Center A">
+                </div>
+
+                <div class="form-group">
+                    <label for="geofenceId">Geofence ID *</label>
+                    <input type="text" id="geofenceId" required placeholder="e.g., GEO-001">
+                </div>
+
+                <div class="form-group">
+                    <label for="alertType">Alert Type *</label>
+                    <select id="alertType" required>
+                        <option value="ENTER">ENTER - User entered geofence</option>
+                        <option value="EXIT">EXIT - User exited geofence</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="latitude">Latitude</label>
+                    <input type="number" id="latitude" step="0.000001" placeholder="e.g., 40.7128">
+                </div>
+
+                <div class="form-group">
+                    <label for="longitude">Longitude</label>
+                    <input type="number" id="longitude" step="0.000001" placeholder="e.g., -74.0060">
+                </div>
+
+                <div class="form-group">
+                    <label for="accuracy">Accuracy (meters)</label>
+                    <input type="number" id="accuracy" placeholder="e.g., 5">
+                </div>
+
+                <div class="form-group">
+                    <label for="metadata">Additional Metadata (JSON)</label>
+                    <textarea id="metadata" placeholder='{"department": "Security", "priority": "high"}'></textarea>
+                </div>
+
+                <button type="submit" class="btn">🎫 Create Jira Ticket</button>
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 Reset</button>
+            </form>
+
+            <div id="ticketResult" style="margin-top: 30px;"></div>
+        </div>
+
+        <!-- API Docs Tab -->
+        <div id="api" class="tab-content">
+            <h2>API Documentation</h2>
+            
+            <div class="api-docs">
+                <h3>Jira Integration Endpoints</h3>
+                
+                <h4>1. Create Jira Ticket</h4>
+                <p><code>POST /api/v1/jira/tickets</code></p>
+                <pre>{
+  "alert": {
+    "id": "ALERT-12345",
+    "type": "ENTER",
+    "userId": "user@example.com",
+    "geofenceName": "Distribution Center A",
+    "geofenceId": "GEO-001",
+    "timestamp": "2026-05-11T18:00:00Z",
+    "location": {
+      "latitude": 40.7128,
+      "longitude": -74.0060,
+      "accuracy": 5
+    }
+  },
+  "config": {
+    "projectKey": "GEOALERT",
+    "issueType": "Task",
+    "priority": "Medium"
+  }
+}</pre>
+
+                <h4>2. Get Ticket Templates</h4>
+                <p><code>GET /api/v1/jira/templates</code></p>
+                <p>Returns pre-configured templates for security, operations, and compliance tickets.</p>
+
+                <h4>3. Update Ticket</h4>
+                <p><code>PUT /api/v1/jira/tickets/{ticketKey}</code></p>
+                
+                <h4>4. Add Comment</h4>
+                <p><code>POST /api/v1/jira/tickets/{ticketKey}/comments</code></p>
+
+                <h4>5. Transition Ticket</h4>
+                <p><code>POST /api/v1/jira/tickets/{ticketKey}/transitions</code></p>
+            </div>
+
+            <div class="info-box">
+                <h3>Configuration</h3>
+                <p>Configure Jira integration in <code>application.yml</code>:</p>
+                <pre>jira:
+  url: https://your-company.atlassian.net
+  username: your-email@company.com
+  api-token: your-api-token
+  project-key: GEOALERT
+  auto-create-enabled: true</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedTemplate = 'custom';
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            // Load data for specific tabs
+            if (tabName === 'dashboard') {
+                checkSystemStatus();
+            }
+        }
+
+        function selectTemplate(template) {
+            selectedTemplate = template;
+            document.querySelectorAll('.template-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+
+            // Pre-fill form based on template
+            const templates = {
+                security: {
+                    alertType: 'EXIT',
+                    metadata: '{"priority": "high", "department": "Security", "critical": true}'
+                },
+                operations: {
+                    alertType: 'ENTER',
+                    metadata: '{"priority": "medium", "department": "Operations"}'
+                },
+                compliance: {
+                    alertType: 'ENTER',
+                    metadata: '{"priority": "medium", "department": "Compliance", "audit": true}'
+                }
+            };
+
+            if (templates[template]) {
+                document.getElementById('alertType').value = templates[template].alertType;
+                document.getElementById('metadata').value = templates[template].metadata;
+            }
+        }
+
+        async function submitJiraTicket(event) {
+            event.preventDefault();
+
+            const alert = document.getElementById('jiraAlert');
+            const loading = document.getElementById('jiraLoading');
+            
+            alert.classList.remove('show');
+            loading.classList.add('show');
+
+            // Build alert object
+            const alertData = {
+                id: document.getElementById('alertId').value,
+                type: document.getElementById('alertType').value,
+                userId: document.getElementById('userId').value,
+                geofenceName: document.getElementById('geofenceName').value,
+                geofenceId: document.getElementById('geofenceId').value,
+                timestamp: new Date().toISOString()
+            };
+
+            // Add location if provided
+            const lat = document.getElementById('latitude').value;
+            const lon = document.getElementById('longitude').value;
+            if (lat && lon) {
+                alertData.location = {
+                    latitude: parseFloat(lat),
+                    longitude: parseFloat(lon),
+                    accuracy: parseFloat(document.getElementById('accuracy').value) || 5,
+                    timestamp: new Date().toISOString()
+                };
+            }
+
+            // Add metadata if provided
+            const metadataText = document.getElementById('metadata').value;
+            if (metadataText) {
+                try {
+                    alertData.metadata = JSON.parse(metadataText);
+                } catch (e) {
+                    showAlert('Invalid JSON in metadata field', 'error');
+                    loading.classList.remove('show');
+                    return;
+                }
+            }
+
+            // Build config based on template
+            let config = null;
+            if (selectedTemplate !== 'custom') {
+                config = { template: selectedTemplate };
+            }
+
+            try {
+                const response = await fetch('/api/v1/jira/tickets', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        alert: alertData,
+                        config: config
+                    })
+                });
+
+                const result = await response.json();
+                loading.classList.remove('show');
+
+                if (response.ok && result.success) {
+                    showAlert(`✅ Jira ticket created successfully: ${result.ticketKey}`, 'success');
+                    displayTicketResult(result);
+                    resetForm();
+                } else {
+                    showAlert(`❌ Failed to create ticket: ${result.message}`, 'error');
+                }
+            } catch (error) {
+                loading.classList.remove('show');
+                showAlert(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById('jiraAlert');
+            alert.textContent = message;
+            alert.className = `alert ${type} show`;
+            setTimeout(() => alert.classList.remove('show'), 5000);
+        }
+
+        function displayTicketResult(result) {
+            const resultDiv = document.getElementById('ticketResult');
+            resultDiv.innerHTML = `
+                <div class="info-box">
+                    <h3>✅ Ticket Created Successfully</h3>
+                    <p><strong>Ticket Key:</strong> ${result.ticketKey}</p>
+                    <p><strong>Alert ID:</strong> ${result.alertId}</p>
+                    <p><strong>Message:</strong> ${result.message}</p>
+                </div>
+            `;
+        }
+
+        function resetForm() {
+            document.getElementById('jiraForm').reset();
+            document.getElementById('ticketResult').innerHTML = '';
+        }
+
+        let statusChart, priorityChart, typeChart;
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/v1/jira/my-tickets');
+                const data = await response.json();
+
+                if (data.error) {
+                    showDashboardAlert('⚠️ ' + data.error, 'error');
+                    document.getElementById('totalTickets').textContent = 'N/A';
+                    return;
+                }
+
+                // Update summary
+                document.getElementById('totalTickets').textContent = data.total;
+                document.getElementById('jiraStatus').textContent = '✅ Connected';
+                document.getElementById('jiraStatus').style.color = 'green';
+
+                // Create charts
+                createStatusChart(data.byStatus);
+                createPriorityChart(data.byPriority);
+                createTypeChart(data.byType);
+
+                // Create tickets table
+                createTicketsTable(data.tickets);
+
+            } catch (error) {
+                showDashboardAlert('❌ Failed to load dashboard: ' + error.message, 'error');
+                document.getElementById('jiraStatus').textContent = '❌ Error';
+                document.getElementById('jiraStatus').style.color = 'red';
+            }
+        }
+
+        function createStatusChart(data) {
+            const ctx = document.getElementById('statusChart');
+            if (statusChart) statusChart.destroy();
+            
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        data: Object.values(data),
+                        backgroundColor: [
+                            '#4CAF50', '#2196F3', '#FF9800', '#F44336', '#9C27B0'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function createPriorityChart(data) {
+            const ctx = document.getElementById('priorityChart');
+            if (priorityChart) priorityChart.destroy();
+            
+            const priorityColors = {
+                'Critical': '#D32F2F',
+                'High': '#F57C00',
+                'Medium': '#FBC02D',
+                'Low': '#388E3C',
+                'None': '#9E9E9E'
+            };
+            
+            priorityChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: 'Tickets',
+                        data: Object.values(data),
+                        backgroundColor: Object.keys(data).map(k => priorityColors[k] || '#9E9E9E')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    }
+                }
+            });
+        }
+
+        function createTypeChart(data) {
+            const ctx = document.getElementById('typeChart');
+            if (typeChart) typeChart.destroy();
+            
+            typeChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        data: Object.values(data),
+                        backgroundColor: [
+                            '#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function createTicketsTable(tickets) {
+            const container = document.getElementById('ticketsTable');
+            
+            if (!tickets || tickets.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666;">No tickets found</p>';
+                return;
+            }
+
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<thead><tr style="background: #f5f5f5; text-align: left;">';
+            html += '<th style="padding: 12px; border-bottom: 2px solid #ddd;">Key</th>';
+            html += '<th style="padding: 12px; border-bottom: 2px solid #ddd;">Summary</th>';
+            html += '<th style="padding: 12px; border-bottom: 2px solid #ddd;">Status</th>';
+            html += '<th style="padding: 12px; border-bottom: 2px solid #ddd;">Priority</th>';
+            html += '<th style="padding: 12px; border-bottom: 2px solid #ddd;">Type</th>';
+            html += '</tr></thead><tbody>';
+
+            tickets.slice(0, 10).forEach(ticket => {
+                html += '<tr style="border-bottom: 1px solid #eee;">';
+                html += `<td style="padding: 12px;"><strong>${ticket.key}</strong></td>`;
+                html += `<td style="padding: 12px;">${ticket.summary}</td>`;
+                html += `<td style="padding: 12px;"><span style="background: #e3f2fd; padding: 4px 8px; border-radius: 4px;">${ticket.status}</span></td>`;
+                html += `<td style="padding: 12px;">${ticket.priority}</td>`;
+                html += `<td style="padding: 12px;">${ticket.type}</td>`;
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function showDashboardAlert(message, type) {
+            const alert = document.getElementById('dashboardAlert');
+            alert.textContent = message;
+            alert.className = `alert ${type} show`;
+            setTimeout(() => alert.classList.remove('show'), 5000);
+        }
+
+        async function checkSystemStatus() {
+            try {
+                const jiraResponse = await fetch('/api/v1/jira/templates');
+                const jiraStatus = document.getElementById('jiraStatus');
+                if (jiraResponse.ok) {
+                    jiraStatus.textContent = '✅ Connected';
+                    jiraStatus.style.color = 'green';
+                    // Load dashboard data
+                    loadDashboard();
+                } else {
+                    jiraStatus.textContent = '❌ Not configured';
+                    jiraStatus.style.color = 'red';
+                }
+            } catch (error) {
+                document.getElementById('jiraStatus').textContent = '❌ Error';
+                document.getElementById('jiraStatus').style.color = 'red';
+            }
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            checkSystemStatus();
+        };
+    </script>
+</body>
+</html>

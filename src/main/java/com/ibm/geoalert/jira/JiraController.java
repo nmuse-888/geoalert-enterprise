@@ -191,6 +191,32 @@ public class JiraController {
         return ResponseEntity.ok(templates);
     }
 
+    /**
+     * Get my assigned Jira tickets
+     *
+     * GET /api/v1/jira/my-tickets
+     */
+    @GetMapping("/my-tickets")
+    @Operation(summary = "Get my tickets", description = "Get all Jira tickets assigned to current user with statistics")
+    public ResponseEntity<Map<String, Object>> getMyTickets() {
+        log.info("Fetching assigned Jira tickets");
+        
+        try {
+            Map<String, Object> ticketData = jiraTicketService.getMyTickets();
+            
+            if (ticketData.containsKey("error")) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ticketData);
+            }
+            
+            return ResponseEntity.ok(ticketData);
+            
+        } catch (Exception e) {
+            log.error("Failed to fetch my tickets: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("error", "Failed to fetch tickets: " + e.getMessage()));
+        }
+    }
+
     // Request/Response DTOs
 
     @lombok.Data

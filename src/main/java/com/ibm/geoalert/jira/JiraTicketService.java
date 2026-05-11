@@ -21,6 +21,7 @@ import java.util.*;
  * - Pre-fill fields based on alert context
  * - Support for custom field mapping
  * - Configurable ticket templates
+ * - Query assigned tickets
  * 
  * @author GeoAlert Team
  * @version 1.0
@@ -49,6 +50,101 @@ public class JiraTicketService {
 
     public JiraTicketService() {
         this.restTemplate = new RestTemplate();
+    }
+
+    /**
+     * Get tickets assigned to current user
+     */
+    public Map<String, Object> getMyTickets() {
+        if (jiraUrl == null || jiraUrl.isEmpty()) {
+            log.warn("Jira URL not configured");
+            return Map.of("error", "Jira not configured");
+        }
+
+        try {
+            String jql = "assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC";
+            String url = jiraUrl + "/rest/api/2/search?jql=" + 
+                        java.net.URLEncoder.encode(jql, "UTF-8") + 
+                        "&maxResults=100&fields=summary,status,priority,created,updated,issuetype";
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBasicAuth(jiraUsername, jiraApiToken);
+            HttpEntity<String> request = new HttpEntity<>(headers);
+            
+            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, request, Map.class);
+            
+            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                return processTicketData(response.getBody());
+            }
+            
+            return Map.of("error", "Failed to fetch tickets");
+            
+        } catch (Exception e) {
+            log.error("Failed to fetch Jira tickets: {}", e.getMessage(), e);
+            return Map.of("error", e.getMessage());
+        }
+    }
+
+    /**
+     * Process ticket data for dashboard
+     */
+    private Map<String, Object> processTicketData(Map<String, Object> jiraResponse) {
+        List<Map<String, Object>> issues = (List<Map<String, Object>>) jiraResponse.get("issues");
+        
+        if (issues == null || issues.isEmpty()) {
+            return Map.of(
+                "total", 0,
+                "byStatus", Map.of(),
+                "byPriority", Map.of(),
+                "byType", Map.of(),
+                "tickets", List.of()
+            );
+        }
+
+        Map<String, Integer> byStatus = new HashMap<>();
+        Map<String, Integer> byPriority = new HashMap<>();
+        Map<String, Integer> byType = new HashMap<>();
+        List<Map<String, Object>> ticketList = new ArrayList<>();
+
+        for (Map<String, Object> issue : issues) {
+            Map<String, Object> fields = (Map<String, Object>) issue.get("fields");
+            
+            // Count by status
+            Map<String, Object> status = (Map<String, Object>) fields.get("status");
+            String statusName = (String) status.get("name");
+            byStatus.put(statusName, byStatus.getOrDefault(statusName, 0) + 1);
+            
+            // Count by priority
+            Map<String, Object> priority = (Map<String, Object>) fields.get("priority");
+            if (priority != null) {
+                String priorityName = (String) priority.get("name");
+                byPriority.put(priorityName, byPriority.getOrDefault(priorityName, 0) + 1);
+            }
+            
+            // Count by type
+            Map<String, Object> issueType = (Map<String, Object>) fields.get("issuetype");
+            String typeName = (String) issueType.get("name");
+            byType.put(typeName, byType.getOrDefault(typeName, 0) + 1);
+            
+            // Add to ticket list
+            ticketList.add(Map.of(
+                "key", issue.get("key"),
+                "summary", fields.get("summary"),
+                "status", statusName,
+                "priority", priority != null ? priority.get("name") : "None",
+                "type", typeName,
+                "created", fields.get("created"),
+                "updated", fields.get("updated")
+            ));
+        }
+
+        return Map.of(
+            "total", issues.size(),
+            "byStatus", byStatus,
+            "byPriority", byPriority,
+            "byType", byType,
+            "tickets", ticketList
+        );
     }
 
     /**
