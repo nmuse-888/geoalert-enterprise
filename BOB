@@ -1,0 +1,4 @@
+cd gps-alert-system
+git remote add origin https://github.com/NMUSE-888/geoalert-enterprise.git
+git branch -M main
+git push -u origin main
