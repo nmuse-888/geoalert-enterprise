@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoAlert Enterprise Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f4f4f4;
+            color: #161616;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0f62fe 0%, #0043ce 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header .subtitle {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            margin-top: 0.25rem;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            height: calc(100vh - 80px);
+            gap: 0;
+        }
+
+        .sidebar {
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .sidebar h2 {
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+            color: #161616;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h3 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: #525252;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #525252;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #8d8d8d;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: 2px solid #0f62fe;
+            outline-offset: -2px;
+        }
+
+        .btn {
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: #0f62fe;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0043ce;
+        }
+
+        .btn-secondary {
+            background: #393939;
+            color: white;
+            margin-top: 0.5rem;
+        }
+
+        .btn-secondary:hover {
+            background: #262626;
+        }
+
+        .btn-danger {
+            background: #da1e28;
+            color: white;
+            margin-top: 0.5rem;
+        }
+
+        .btn-danger:hover {
+            background: #ba1b23;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f4f4f4 0%, #e0e0e0 100%);
+            padding: 1rem;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0f62fe;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #525252;
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .geofence-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .geofence-item {
+            background: #f4f4f4;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .geofence-item-info {
+            flex: 1;
+        }
+
+        .geofence-item-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: #161616;
+        }
+
+        .geofence-item-details {
+            font-size: 0.75rem;
+            color: #525252;
+            margin-top: 0.25rem;
+        }
+
+        .geofence-item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.25rem;
+            color: #525252;
+            transition: color 0.2s;
+        }
+
+        .icon-btn:hover {
+            color: #0f62fe;
+        }
+
+        .icon-btn.delete:hover {
+            color: #da1e28;
+        }
+
+        .alert-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            background: #e5f6ff;
+            border-left: 3px solid #0f62fe;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+        }
+
+        .alert-item.exit {
+            background: #fff1f1;
+            border-left-color: #da1e28;
+        }
+
+        .alert-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-item-type {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .alert-item-time {
+            font-size: 0.75rem;
+            color: #525252;
+        }
+
+        .alert-item-details {
+            font-size: 0.75rem;
+            color: #525252;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-indicator.online {
+            background: #24a148;
+        }
+
+        .status-indicator.offline {
+            background: #da1e28;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            font-size: 0.75rem;
+            color: #525252;
+            margin-top: 0.5rem;
+        }
+
+        .demo-mode-banner {
+            background: #fff1f1;
+            border: 1px solid #da1e28;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .demo-mode-banner strong {
+            color: #da1e28;
+        }
+
+        .info-box {
+            background: #e5f6ff;
+            border: 1px solid #0f62fe;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .info-box i {
+            color: #0f62fe;
+            margin-right: 0.5rem;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f4f4f4;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #8d8d8d;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #525252;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>
+            <i class="fas fa-map-marked-alt"></i>
+            GeoAlert Enterprise Dashboard
+        </h1>
+        <div class="subtitle">Location-Based Alert System for IBM Customers</div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="demo-mode-banner">
+                <strong><i class="fas fa-exclamation-triangle"></i> Demo Mode</strong><br>
+                This is a standalone demo. Connect to backend API for full functionality.
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="geofenceCount">0</div>
+                    <div class="stat-label">Geofences</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="alertCount">0</div>
+                    <div class="stat-label">Alerts</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> Create Geofence</h3>
+                <div class="form-group">
+                    <label for="geofenceName">Name</label>
+                    <input type="text" id="geofenceName" placeholder="e.g., Distribution Center A">
+                </div>
+                <div class="form-group">
+                    <label for="geofenceType">Type</label>
+                    <select id="geofenceType">
+                        <option value="circle">Circle</option>
+                        <option value="polygon">Polygon (coming soon)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="geofenceRadius">Radius (meters)</label>
+                    <input type="number" id="geofenceRadius" value="500" min="10" max="10000">
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    Click on the map to set the center point
+                </div>
+                <button class="btn btn-primary" onclick="createGeofence()">
+                    <i class="fas fa-plus"></i> Create Geofence
+                </button>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-layer-group"></i> Active Geofences</h3>
+                <div class="geofence-list" id="geofenceList">
+                    <p style="color: #525252; font-size: 0.875rem; text-align: center; padding: 1rem;">
+                        No geofences created yet
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
+                <div class="alert-list" id="alertList">
+                    <p style="color: #525252; font-size: 0.875rem; text-align: center; padding: 1rem;">
+                        No alerts yet
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-location-arrow"></i> Simulate Location</h3>
+                <div class="form-group">
+                    <label for="userId">User ID</label>
+                    <input type="text" id="userId" value="demo-user-001" placeholder="Enter user ID">
+                </div>
+                <button class="btn btn-secondary" onclick="simulateLocation()">
+                    <i class="fas fa-play"></i> Simulate Movement
+                </button>
+                <button class="btn btn-danger" onclick="clearAll()">
+                    <i class="fas fa-trash"></i> Clear All
+                </button>
+            </div>
+
+            <div class="connection-status">
+                <span class="status-indicator offline"></span>
+                Demo Mode (Offline)
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map
+        const map = L.map('map').setView([40.7128, -74.0060], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // State management
+        let geofences = [];
+        let alerts = [];
+        let selectedLocation = null;
+        let userMarker = null;
+
+        // Click handler for map
+        map.on('click', function(e) {
+            selectedLocation = e.latlng;
+            
+            // Remove previous temporary marker
+            if (window.tempMarker) {
+                map.removeLayer(window.tempMarker);
+            }
+            
+            // Add temporary marker
+            window.tempMarker = L.marker([e.latlng.lat, e.latlng.lng], {
+                icon: L.divIcon({
+                    className: 'temp-marker',
+                    html: '<div style="background: #0f62fe; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [20, 20]
+                })
+            }).addTo(map);
+        });
+
+        // Create geofence
+        function createGeofence() {
+            const name = document.getElementById('geofenceName').value;
+            const radius = parseInt(document.getElementById('geofenceRadius').value);
+            
+            if (!name) {
+                alert('Please enter a geofence name');
+                return;
+            }
+            
+            if (!selectedLocation) {
+                alert('Please click on the map to select a location');
+                return;
+            }
+            
+            const geofence = {
+                id: 'gf-' + Date.now(),
+                name: name,
+                type: 'circle',
+                center: selectedLocation,
+                radius: radius,
+                alertOnEnter: true,
+                alertOnExit: true
+            };
+            
+            geofences.push(geofence);
+            
+            // Draw on map
+            const circle = L.circle([selectedLocation.lat, selectedLocation.lng], {
+                color: '#0f62fe',
+                fillColor: '#0f62fe',
+                fillOpacity: 0.2,
+                radius: radius
+            }).addTo(map);
+            
+            circle.bindPopup(`<b>${name}</b><br>Radius: ${radius}m`);
+            geofence.layer = circle;
+            
+            // Remove temporary marker
+            if (window.tempMarker) {
+                map.removeLayer(window.tempMarker);
+                window.tempMarker = null;
+            }
+            
+            selectedLocation = null;
+            document.getElementById('geofenceName').value = '';
+            
+            updateUI();
+        }
+
+        // Delete geofence
+        function deleteGeofence(id) {
+            const index = geofences.findIndex(g => g.id === id);
+            if (index !== -1) {
+                map.removeLayer(geofences[index].layer);
+                geofences.splice(index, 1);
+                updateUI();
+            }
+        }
+
+        // Zoom to geofence
+        function zoomToGeofence(id) {
+            const geofence = geofences.find(g => g.id === id);
+            if (geofence) {
+                map.setView([geofence.center.lat, geofence.center.lng], 15);
+                geofence.layer.openPopup();
+            }
+        }
+
+        // Simulate location update
+        function simulateLocation() {
+            const userId = document.getElementById('userId').value;
+            
+            if (!userId) {
+                alert('Please enter a user ID');
+                return;
+            }
+            
+            // Get random location near center of map
+            const center = map.getCenter();
+            const lat = center.lat + (Math.random() - 0.5) * 0.02;
+            const lng = center.lng + (Math.random() - 0.5) * 0.02;
+            
+            // Update or create user marker
+            if (userMarker) {
+                userMarker.setLatLng([lat, lng]);
+            } else {
+                userMarker = L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        className: 'user-marker',
+                        html: '<div style="background: #24a148; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>',
+                        iconSize: [16, 16]
+                    })
+                }).addTo(map);
+                userMarker.bindPopup(`<b>User: ${userId}</b>`);
+            }
+            
+            // Check geofences
+            checkGeofences(userId, { lat, lng });
+            
+            // Pan to user
+            map.panTo([lat, lng]);
+        }
+
+        // Check if location is in geofences
+        function checkGeofences(userId, location) {
+            geofences.forEach(geofence => {
+                const distance = map.distance(
+                    [location.lat, location.lng],
+                    [geofence.center.lat, geofence.center.lng]
+                );
+                
+                const isInside = distance <= geofence.radius;
+                
+                // Simulate enter/exit (random for demo)
+                if (isInside && Math.random() > 0.5) {
+                    addAlert({
+                        userId: userId,
+                        geofenceName: geofence.name,
+                        type: 'ENTER',
+                        timestamp: new Date()
+                    });
+                }
+            });
+        }
+
+        // Add alert
+        function addAlert(alert) {
+            alerts.unshift(alert);
+            if (alerts.length > 10) {
+                alerts = alerts.slice(0, 10);
+            }
+            updateUI();
+        }
+
+        // Clear all
+        function clearAll() {
+            if (confirm('Clear all geofences and alerts?')) {
+                geofences.forEach(g => map.removeLayer(g.layer));
+                geofences = [];
+                alerts = [];
+                if (userMarker) {
+                    map.removeLayer(userMarker);
+                    userMarker = null;
+                }
+                if (window.tempMarker) {
+                    map.removeLayer(window.tempMarker);
+                    window.tempMarker = null;
+                }
+                updateUI();
+            }
+        }
+
+        // Update UI
+        function updateUI() {
+            // Update stats
+            document.getElementById('geofenceCount').textContent = geofences.length;
+            document.getElementById('alertCount').textContent = alerts.length;
+            
+            // Update geofence list
+            const geofenceList = document.getElementById('geofenceList');
+            if (geofences.length === 0) {
+                geofenceList.innerHTML = '<p style="color: #525252; font-size: 0.875rem; text-align: center; padding: 1rem;">No geofences created yet</p>';
+            } else {
+                geofenceList.innerHTML = geofences.map(g => `
+                    <div class="geofence-item">
+                        <div class="geofence-item-info">
+                            <div class="geofence-item-name">${g.name}</div>
+                            <div class="geofence-item-details">
+                                ${g.type} • ${g.radius}m radius
+                            </div>
+                        </div>
+                        <div class="geofence-item-actions">
+                            <button class="icon-btn" onclick="zoomToGeofence('${g.id}')" title="Zoom to">
+                                <i class="fas fa-search-location"></i>
+                            </button>
+                            <button class="icon-btn delete" onclick="deleteGeofence('${g.id}')" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            // Update alert list
+            const alertList = document.getElementById('alertList');
+            if (alerts.length === 0) {
+                alertList.innerHTML = '<p style="color: #525252; font-size: 0.875rem; text-align: center; padding: 1rem;">No alerts yet</p>';
+            } else {
+                alertList.innerHTML = alerts.map(a => `
+                    <div class="alert-item ${a.type.toLowerCase()}">
+                        <div class="alert-item-header">
+                            <div class="alert-item-type">
+                                <i class="fas fa-${a.type === 'ENTER' ? 'sign-in-alt' : 'sign-out-alt'}"></i>
+                                ${a.type}
+                            </div>
+                            <div class="alert-item-time">${formatTime(a.timestamp)}</div>
+                        </div>
+                        <div class="alert-item-details">
+                            ${a.userId} • ${a.geofenceName}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Format time
+        function formatTime(date) {
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000);
+            
+            if (diff < 60) return 'Just now';
+            if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+            if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+            return date.toLocaleDateString();
+        }
+
+        // Initialize
+        updateUI();
+        
+        // Add some demo geofences
+        setTimeout(() => {
+            const demoGeofences = [
+                { name: 'IBM Office NYC', lat: 40.7589, lng: -73.9851, radius: 300 },
+                { name: 'Distribution Center', lat: 40.7128, lng: -74.0060, radius: 500 }
+            ];
+            
+            demoGeofences.forEach(demo => {
+                selectedLocation = { lat: demo.lat, lng: demo.lng };
+                document.getElementById('geofenceName').value = demo.name;
+                document.getElementById('geofenceRadius').value = demo.radius;
+                createGeofence();
+            });
+        }, 500);
+    </script>
+</body>
+</html>

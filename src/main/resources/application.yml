@@ -1,0 +1,158 @@
+# GeoAlert Enterprise Application Configuration
+# IBM Cloud Ready Configuration
+
+spring:
+  application:
+    name: geoalert-enterprise
+  
+  # Database Configuration (PostgreSQL with PostGIS)
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:geoalert}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.spatial.dialect.postgis.PostgisDialect
+        format_sql: true
+  
+  # Redis Configuration
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 2
+  
+  # Kafka Configuration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: geoalert-consumer
+      auto-offset-reset: earliest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# Server Configuration
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+  error:
+    include-message: always
+
+# IBM Watson Configuration
+ibm:
+  watson:
+    api-key: ${IBM_WATSON_API_KEY:}
+    url: ${IBM_WATSON_URL:https://api.us-south.watson.cloud.ibm.com}
+  cloud:
+    api-key: ${IBM_CLOUD_API_KEY:}
+    region: ${IBM_CLOUD_REGION:us-south}
+
+# Geofencing Engine Configuration
+geoalert:
+  engine:
+    max-geofences-per-user: 1000
+    location-update-interval-ms: 5000
+    alert-batch-size: 100
+    enable-analytics: true
+  
+  # Alert Configuration
+  alerts:
+    channels:
+      - email
+      - sms
+      - push
+      - webhook
+    retry-attempts: 3
+    retry-delay-ms: 1000
+
+# Jira Integration Configuration
+jira:
+  url: ${JIRA_URL:}
+  username: ${JIRA_USERNAME:}
+  api-token: ${JIRA_API_TOKEN:}
+  project-key: ${JIRA_PROJECT_KEY:GEOALERT}
+  auto-create-enabled: ${JIRA_AUTO_CREATE:false}
+  
+  # Default ticket configuration
+  defaults:
+    issue-type: Task
+    priority: Medium
+    assignee: ${JIRA_DEFAULT_ASSIGNEE:}
+    components:
+      - GeoAlert
+      - Location Services
+    labels:
+      - geoalert
+      - automated
+  
+  # Alert type to Jira configuration mapping
+  alert-configs:
+    security:
+      project-key: SECURITY
+      issue-type: Incident
+      priority: High
+      labels:
+        - security
+        - geoalert
+    compliance:
+      project-key: COMPLIANCE
+      issue-type: Task
+      priority: Medium
+      labels:
+        - compliance
+        - audit
+
+# API Documentation
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# Logging Configuration
+logging:
+  level:
+    com.ibm.geoalert: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/geoalert.log
+    max-size: 10MB
+    max-history: 30
+
+# Made with Bob
